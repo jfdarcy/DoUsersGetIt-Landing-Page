@@ -12,14 +12,13 @@ jobs:
     env:
       SUPABASE_URL: https://qxndmflufmkrnstbunct.supabase.co
     steps:
-      - name: Ping Supabase auth health
-        run: curl -fsS "${SUPABASE_URL}/auth/v1/health"
-
-      - name: Ping Supabase REST API
+      - name: Ping Supabase
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          curl -sS -o /dev/null -w "REST status: %{http_code}\n" \
+          curl -sS -o /dev/null -w "auth health: %{http_code}\n" \
+            "${SUPABASE_URL}/auth/v1/health"
+          curl -sS -o /dev/null -w "rest api: %{http_code}\n" \
             "${SUPABASE_URL}/rest/v1/notify_signups?select=id&limit=1" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
             -H "Authorization: Bearer ${SUPABASE_ANON_KEY}"
