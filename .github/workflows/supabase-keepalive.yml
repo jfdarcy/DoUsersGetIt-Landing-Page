@@ -16,9 +16,19 @@ jobs:
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          curl -sS -o /dev/null -w "auth health: %{http_code}\n" \
-            "${SUPABASE_URL}/auth/v1/health"
-          curl -sS -o /dev/null -w "rest api: %{http_code}\n" \
+          AUTH_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            "${SUPABASE_URL}/auth/v1/health")
+          echo "auth health: ${AUTH_CODE}"
+
+          REST_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
             "${SUPABASE_URL}/rest/v1/notify_signups?select=id&limit=1" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}"
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "rest api: ${REST_CODE}"
+
+          if [ "${REST_CODE}" != "200" ]; then
+            echo "Keep-alive failed: REST ping returned ${REST_CODE}"
+            exit 1
+          fi
+
+          echo "Keep-alive ping succeeded"
