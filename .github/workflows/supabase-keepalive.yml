@@ -41,14 +41,30 @@ jobs:
             exit 1
           fi
 
-          REST_CODE=$(curl -sS -o /tmp/keepalive-body.txt -w "%{http_code}" \
-            -X POST "${SUPABASE_URL}/rest/v1/rpc/keepalive" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
-            -H "Content-Type: application/json" \
-            -d '{}' || echo "000")
-          REST_BODY=$(cat /tmp/keepalive-body.txt 2>/dev/null || echo "")
-          echo "keepalive rpc: ${REST_CODE} body=${REST_BODY}"
+          REST_CODE="000"
+          REST_BODY=""
+          for attempt in 1 2 3 4 5; do
+            REST_CODE=$(curl -sS -o /tmp/keepalive-body.txt -w "%{http_code}" \
+              -X POST "${SUPABASE_URL}/rest/v1/rpc/keepalive" \
+              -H "apikey: ${SUPABASE_ANON_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+              -H "Content-Type: application/json" \
+              -d '{}' || echo "000")
+            REST_BODY=$(cat /tmp/keepalive-body.txt 2>/dev/null || echo "")
+            echo "keepalive rpc attempt ${attempt}: ${REST_CODE} body=${REST_BODY}"
+
+            if [ "${REST_CODE}" = "200" ] && [ "${REST_BODY}" = "1" ]; then
+              break
+            fi
+
+            if [ "${REST_CODE}" = "000" ] || [ "${REST_CODE}" = "503" ]; then
+              echo "Waiting for Supabase to finish starting (attempt ${attempt}/5)..."
+              sleep 15
+              continue
+            fi
+
+            break
+          done
 
           # #region agent log
           echo "debug session=15902f hypothesis=C location=workflow:rpc message=keepalive rpc status=${REST_CODE} body=${REST_BODY}"
