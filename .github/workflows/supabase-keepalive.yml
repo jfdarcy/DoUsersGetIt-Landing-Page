@@ -16,18 +16,52 @@ jobs:
         env:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
+          set -euo pipefail
+
+          # #region agent log
+          echo "debug session=15902f hypothesis=A location=workflow:start message=starting keep-alive ping"
+          # #endregion
+
+          if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "Keep-alive failed: SUPABASE_ANON_KEY secret is not set"
+            exit 1
+          fi
+
           AUTH_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/auth/v1/health")
+            "${SUPABASE_URL}/auth/v1/health" || echo "000")
           echo "auth health: ${AUTH_CODE}"
 
-          REST_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/rest/v1/notify_signups?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
-          echo "rest api: ${REST_CODE}"
+          # #region agent log
+          echo "debug session=15902f hypothesis=B location=workflow:auth message=auth health status=${AUTH_CODE}"
+          # #endregion
 
-          if [ "${REST_CODE}" != "200" ]; then
-            echo "Keep-alive failed: REST ping returned ${REST_CODE}"
+          if [ "${AUTH_CODE}" = "000" ]; then
+            echo "Keep-alive failed: could not reach Supabase (DNS/network)."
+            echo "If the project was paused, restore it at https://supabase.com/dashboard"
+            exit 1
+          fi
+
+          REST_CODE=$(curl -sS -o /tmp/keepalive-body.txt -w "%{http_code}" \
+            -X POST "${SUPABASE_URL}/rest/v1/rpc/keepalive" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}' || echo "000")
+          REST_BODY=$(cat /tmp/keepalive-body.txt 2>/dev/null || echo "")
+          echo "keepalive rpc: ${REST_CODE} body=${REST_BODY}"
+
+          # #region agent log
+          echo "debug session=15902f hypothesis=C location=workflow:rpc message=keepalive rpc status=${REST_CODE} body=${REST_BODY}"
+          # #endregion
+
+          if [ "${REST_CODE}" = "000" ]; then
+            echo "Keep-alive failed: could not reach Supabase REST API."
+            echo "If the project was paused, restore it at https://supabase.com/dashboard"
+            exit 1
+          fi
+
+          if [ "${REST_CODE}" != "200" ] || [ "${REST_BODY}" != "1" ]; then
+            echo "Keep-alive failed: expected RPC 200 with body 1"
             exit 1
           fi
 
