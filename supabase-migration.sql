@@ -2,8 +2,10 @@
 
 CREATE TABLE notify_signups (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  email TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+  email TEXT NOT NULL,
+  product TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (email, product)
 );
 
 -- Enable RLS; allow anonymous insert for signup form

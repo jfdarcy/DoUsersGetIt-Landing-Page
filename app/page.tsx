@@ -1,7 +1,7 @@
 import Hero from "@/components/Hero";
 import ToolsSection from "@/components/ToolsSection";
 import PricingSection from "@/components/PricingSection";
-import NotifyForm from "@/components/NotifyForm";
+import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
@@ -9,7 +9,7 @@ export default function Home() {
       <Hero />
       <ToolsSection />
       <PricingSection />
-      <NotifyForm />
+      <Footer />
     </main>
   );
 }

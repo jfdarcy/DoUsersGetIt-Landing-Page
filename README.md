@@ -14,8 +14,9 @@ Landing page for a suite of affordable UX research tools. Pay-as-you-go pricing.
 
    - Create a project at [supabase.com](https://supabase.com) (project: **do-users-get-it**)
    - Run the SQL in `supabase-migration.sql` in the Supabase SQL Editor
+   - If the table already exists, run `supabase-migration-product.sql` to add per-product signups
    - Copy `.env.local.example` to `.env.local` and add your Supabase URL and anon key
-   - View signups in Supabase → **Table Editor** → `notify_signups`
+   - View signups in Supabase → **Table Editor** → `notify_signups` (one row per email + product)
 
 3. **Run locally**
 

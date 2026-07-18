@@ -10,7 +10,7 @@ export default function Hero() {
         </p>
         <div className="mt-10">
           <a
-            href="#notify"
+            href="#tools"
             className="rounded-md bg-gray-900 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
           >
             Notify me when it&apos;s ready
